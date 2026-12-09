@@ -60,8 +60,10 @@ Each is a leaf reviewer: no agents or review subprocesses of its own, no fixes o
 Reviewers never enter plan mode, write a plan, or wait for approval; a report that does is a
 failed review for that area: rerun it or report the area as uncovered.
 
+Put the design rubric below in each reviewer brief that covers design text, ahead of the code areas. Assign reviewers to material design decisions and guarantees whenever design text changes. Use code areas for code. Assign applicable project rules and their source material in every review.
+
 For a small, low-risk change, use one independent reviewer. For broader work, cover all
-five areas, assigning reviewers or bounded batches according to actual available capacity:
+applicable areas, assigning reviewers or bounded batches according to actual available capacity:
 correctness/types; data flow/compatibility/failures; performance/security/observability;
 missing integration/cleanup; project-specific rules. With an author brief, at either size, add one
 intent reviewer: diff plus brief, checking whether the change achieves its stated goal on every path
@@ -135,8 +137,8 @@ it resolves uncertainty. Match project rules to what they govern: AGENTS.md gove
 shared product constraints remain relevant regardless of author. Do not import Claude-only
 session policies as Codex obligations.
 
-For each finding include location, concrete trigger, consequence, evidence, proposed fix,
-severity, and confidence, plus three lines: `Scope:` (the first 12 characters of the scope
+For each finding include location, trigger, consequence, evidence, severity and confidence.
+Suggest a fix when useful. Include three lines: `Scope:` (the first 12 characters of the scope
 hash, or the git range), `Evidence: read-only` or `Evidence: executed` with each command and
 its result, and `Files read:` with absolute paths. Keep severity separate from confidence. Missing access means a
 check was unavailable, not that code passed. Report credible uncertain findings with their
@@ -148,11 +150,16 @@ severity. Report code, tests, guards, or options the goal does not need as lowes
 findings whose fix is the smaller version. Manager applies the same rule when ranking,
 whatever label a reviewer gave.
 
+For design text, ask what implementers would have to guess and what goes wrong if they guess wrong. Report material design gaps, broken guarantees, false claims, and checks that could pass with the feature missing. Leave incidental build and test detail to implementation. Prefer cutting over-specified detail. Rate incidental detail and rare recoverable failures lowest when they have no material consequence. Security, auth and data-loss findings keep their impact severity. Manager applies this when ranking too.
+
 Manager first sets aside findings whose `Scope:` differs from the run's scope hash or that sit
 on paths `--verify` reports as drifted; they need renewed review. Manager then deduplicates and
 tries to refute findings against the same snapshot copies the reviewer read, never a different
 checkout; a disagreement with a reviewer is settled there, citing the lines read and any
-command run. Confirm, dismiss with evidence, or retain explicit uncertainty. When the intent reviewer ran, tag each
+command run. Confirm (reproduced and caused by this change; for skill, spec or doc text, quoted
+passages that contradict or a stated rule the text breaks), dismiss with evidence, or mark
+unproven (no repro: not a finding, no fix, one count line; a security, auth or data-loss concern
+without a repro is listed as unproven for the user). When the intent reviewer ran, tag each
 finding blind (diff-only reviewers), intent, or both; flag a blind-only finding in an area the
 brief called risky or covered. Rank globally by impact. Report
 actionable findings, material unavailable checks, reviewed scope, whether the intent reviewer ran, each standard

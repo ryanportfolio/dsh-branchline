@@ -80,7 +80,7 @@ More files or concerns than 4 → group them. Fewer distinct areas than 4 (tiny 
 - PR's goal in 1-2 sentences + scope rule: finding only on another path, a rare input, a small perf cost, or extra compatibility = 🟢 unless it breaks the goal (security, auth, data loss keep impact severity); code, tests, guards or options the goal doesn't need = 🟢 finding, fix = smaller version;
 - what earlier rounds already fixed (this session's fix commits + findings), so it hunts new bugs;
 - rules: reproduce every bug before reporting it; fixtures + scratch only under `.tmp/selfreview/<area>/`; never edit repo files, never commit, never push;
-- return: confirmed findings, each w/ severity (🔴/🟡/🟢), file:line, reproduction (command + observed vs expected), suggested fix; then separate list of unconfirmed suspicions.
+- return: confirmed findings, each w/ severity (🔴/🟡/🟢), file:line, reproduction per `codex-review` Step 5 (command + observed vs expected; can't run → exact lines + the input that reaches them; for skill/doc text, quoted contradiction or broken stated rule), suggested fix; nothing else, except unproven security/auth/data-loss concerns in a separate list.
 
 **Gemini reviewer.** 5th reviewer, other vendor, whole diff, read-only, optional: gate, brief, launch + result rules in [references/gemini-reviewer.md](references/gemini-reviewer.md). Launch it in the same message as the 4 `Agent` calls. Gate fails → one `Gemini: skipped (...)` report line, no error, no question; run fails → `Gemini: failed (...)`. Never blocks.
 
@@ -88,8 +88,8 @@ More files or concerns than 4 → group them. Fewer distinct areas than 4 (tiny 
 
 **Triage.** Session verifies each reported finding itself (Gemini's too) (rerun reproduction or read code); reviewer's word ≠ proof. Then:
 
-- Confirmed, in scope → re-grade by scope rule (Step 3 **Scope**), fix at cause, any severity; declined 🟢 → follow-up list.
-- Unconfirmed suspicion → quick check; confirmed → fix, else note in report.
+- Confirmed (reproduced, caused by this PR, per `codex-review` Step 5), in scope → re-grade by scope rule (Step 3 **Scope**); 🔴/🟡 → fix at cause; 🟢 → never fixed in loop, 1 `won't fix` line in PR body, no follow-up task.
+- Unproven (no repro) → count only, no fix; security/auth/data loss → list as unproven, ask user.
 - Refuted → drop, list under "checked and fine".
 - Fix needs user decision (behavior change, tradeoff, scope growth) → ask.
 
@@ -108,20 +108,22 @@ Each round: `git fetch origin <target>`, scope = full PR branch diff from `git m
 **Triage, after round finishes.** No edits while review runs: reviewers read working tree too, mid-review fix changes what they see. Then:
 
 - Confirmed 🔴/🟡 → fix.
-- Kept w/ caveat → fix if residual risk real; else record why it stays.
-- Confirmed 🟢 → fix if small + in scope, only in round already needing rerun. Round w/o 🔴/🟡 → list 🟢 in report, head unchanged; 🟢 never triggers rerun alone.
+- Unproven (no repro) → count only, no fix; security/auth/data loss → list as unproven, ask user.
+- Confirmed 🟢 → never fixed in loop: 1 `won't fix` line in PR body, no follow-up task, never triggers rerun.
 - Refuted → drop, list under "checked and fine".
 - Fix needs user decision (behavior change, tradeoff, scope growth) → ask. User may waive; record waiver.
 
-**Scope.** Re-grade each confirmed finding by Step 2's scope rule, whatever label reviewer gave. Prefer fix that deletes or narrows code over new guard, option, cache or helper. Declined 🟢 → report's follow-up list, 1 line each. Before each push: `git diff --shortstat <merge-base> HEAD` vs before the round; diff grew more than its 🔴/🟡 fixes need → cut first.
+**Scope.** Re-grade each confirmed finding by Step 2's scope rule, whatever label reviewer gave. Prefer fix that deletes or narrows code over new guard, option, cache or helper. Before each push: `git diff --shortstat <merge-base> HEAD` vs before the round; diff grew more than its 🔴/🟡 fixes need → cut first.
+
+**Churn check, before each fix commit.** Ask yourself, either one = churn: does this fix rewrite lines an earlier round's fix already changed (sooner on a small PR, under ~100 changed lines)? Did 2 rounds in a row find new problems in this area? Churn → stop polishing that area. Fix there only a reproduced 🔴/🟡, smallest form (cut back before adding); rest → `won't fix` line. Decide yourself, don't ask user; note it in report.
 
 Fix at cause, run relevant local checks, round's fixes = 1 commit naming findings, push. Leave unrelated work alone.
 
-**Self-check before each rerun.** Codex round found something → after fixing, before push: session itself checks for related cases of same bug kind (same input class, same pattern in sibling code paths, same missing guard elsewhere). Reproduce each one found, fix in same commit. Goal: rerun doesn't find the sibling of a bug just fixed. Full 4-reviewer self-review (Step 2) only before round 1, plus again before a rerun when fixes are large (new module or code path, rewrite of a core function, or fix delta bigger than the original change in that area). Then: commit round's fixes locally, no push; run Step 2 on that head so reviewers see the fixes; its fixes = 2nd commit; push both together. Rerun budget unchanged.
+**Self-check before each rerun.** Codex round found something → after fixing, before push: session itself checks for related cases of same bug kind (same input class, same pattern, same missing guard), only in files this PR changed and only the same demonstrated failure. Each one found goes through Triage like any finding (reproduced, 🔴/🟡); one this PR didn't cause still gets fixed when the fix is small, else 1 report line for user; fixes go in same commit. Goal: rerun doesn't find the sibling of a bug just fixed. Full 4-reviewer self-review (Step 2) only before round 1, plus again before a rerun when fixes are large (new module or code path, rewrite of a core function, or fix delta bigger than the original change in that area). Then: commit round's fixes locally, no push; run Step 2 on that head so reviewers see the fixes; its fixes = 2nd commit; push both together. Rerun budget unchanged.
 
 **Loop end.** Pass = latest round, on current head, confirmed 0 🔴/🟡 (waived excluded). Round 1 passes → no rerun.
 
-- Cap: 3 `/codex-review` reruns after round 1. Check budget before any fix/review. After 3rd rerun: no more commits, no more reviews; anything still needing fix (🔴, 🟡, real-risk caveat) or head moved → PR `blocked`: stop, report open items, leave unmerged. User can hand-fix, waive, or authorize more reruns.
+- Cap: 3 `/codex-review` reruns after round 1. Check budget before any fix/review. After 3rd rerun: no more commits, no more reviews; anything still needing fix (🔴, 🟡) or head moved → PR `blocked`: stop, report open items, leave unmerged. User can hand-fix, waive, or authorize more reruns.
 - Commits loop didn't make (other session, teammate) → reviewed by next round, counts toward cap.
 - Head moves after passing round → verdict void: another `/codex-review` if budget allows, else `blocked`.
 
@@ -141,7 +143,7 @@ Never reset unrelated work, force-push, or push direct to target. Interrupted �
 
 ## Report
 
-Per PR: self-review first: areas that returned a usable report (N of 4; name any uncovered area, or "skipped: no Agent tool"), Gemini line (ran / backup account / skipped + reason / failed + reason), confirmed findings (severity + 1 line each), fix commit SHA (or "0 confirmed"), suspicions left unconfirmed; any later full self-review same way, and each pre-rerun self-check's extra fixes in that round's line. Then each Codex round w/ source attribution as review skill presents it, surviving findings, fix commit SHAs, waivers + reasons, CI result. End w/ 1 line: `merged <PR URL> at <head SHA>`, or `blocked` + open items.
+Per PR: self-review first: areas that returned a usable report (N of 4; name any uncovered area, or "skipped: no Agent tool"), Gemini line (ran / backup account / skipped + reason / failed + reason), confirmed findings (severity + 1 line each), fix commit SHA (or "0 confirmed"), unproven count; any later full self-review same way, and each pre-rerun self-check's extra fixes in that round's line. Then each Codex round w/ source attribution as review skill presents it, surviving findings, fix commit SHAs, waivers + reasons, CI result. End w/ 1 line: `merged <PR URL> at <head SHA>`, or `blocked` + open items.
 
 After merges land (each time no PR in flight is still pending), close w/ **ELI5 recap**: super-short bullets, plain words a 5-year-old gets, no jargon/SHAs/skill names, not caveman. One bullet per merged PR = what it's for; one bullet = what session did overall. Example:
 

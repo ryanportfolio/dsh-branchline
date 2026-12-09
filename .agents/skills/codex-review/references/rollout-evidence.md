@@ -1,6 +1,6 @@
 # Run evidence
 
-Mandatory read from Step 4 of [../SKILL.md](../SKILL.md) before collecting evidence. The runner reads the session rollouts itself and writes `$RUN/codex/result.json`; there is no snippet to run and no `run.log` header to read. The rules for reading the output (skill not loaded, findings source, spawn calls, scope identity, failures and the retry) stay in SKILL.md Step 4.
+Mandatory read from Step 4 of [../SKILL.md](../SKILL.md) before collecting evidence. The runner reads the session rollouts itself and writes `$RUN/codex/result.json`; Use the reviewer rollout and paired call results to verify what the counters suggest. The rules for reading the output (skill not loaded, findings source, spawn calls, scope identity, failures and the retry) stay in SKILL.md Step 4.
 
 ## result.json fields
 
@@ -18,14 +18,14 @@ Mandatory read from Step 4 of [../SKILL.md](../SKILL.md) before collecting evide
 | `evidence.exitedReviewMode` | count of `ExitedReviewMode` items in the parent; the last one is written to `review-output.json` |
 | `evidence.toolCalls` | `custom_tool_call` exec and `function_call` records counted |
 | `evidence.spawnCalls` | `function_call` records named `spawn_agent`; expect 0 |
-| `evidence.diffReads` | commands containing `git diff <base> <head>`, `git diff <base>..<head>` or `git show <head>` (or `git diff <head>` for one SHA), from `--expect-diff` |
-| `evidence.untrackedListed` | a command contained `--untracked-files=all` |
-| `evidence.expectedReads`, `expectedReadSamples` | commands matching the `--expect-read` path, excluding ones that start with `rg`, `grep`, `find` or `ls`; the first 3 samples (200 chars) |
+| `evidence.diffReads` | Tool-call text matching `git diff <base> <head>`, `git diff <base>..<head>` or `git show <head>` (or `git diff <head>` for one SHA), from `--expect-diff`. Check tool results for successful patch access. |
+| `evidence.untrackedListed` | command text contained `--untracked-files=all`; verify the listing and subsequent reads |
+| `evidence.expectedReads`, `expectedReadSamples` | Tool-call text matching the `--expect-read` path, excluding ones that start with `rg`, `grep`, `find` or `ls`; the first 3 samples (200 chars) |
 
 ## Notes
 
 - The parent rollout holds only the `EnteredReviewMode` and `ExitedReviewMode` items; the reviewer's turn lives in the sibling (`multi_agent_version: disabled`, so no spawn tools).
-- Skill load: confirm each `expectedReadSamples` entry reads the file. A read chained with other commands (for example `Get-Content <file>; git diff ...`) counts. The runner skips only commands that *start* with `rg`, `grep`, `find` or `ls`; a chained search that merely matches the path still needs rejecting by eye.
+- Skill load: pair matching calls and outputs by `call_id` in `reviewRollout` (plain exec: `rollout`) and confirm successful results returned the skill. A read chained with other commands (for example `Get-Content <file>; git diff ...`) counts. The runner skips only commands that *start* with `rg`, `grep`, `find` or `ls`; a chained search that merely matches the path still needs rejecting by eye.
 - The runner does not check for an injected `<name>external-review</name>` block in a user-role message. It is an optional extra signal only: 0.156.0 injects none for exec prompts.
 - `--ephemeral` writes no rollout: never use it for reviews.
 - Raw event stream: `$RUN/codex/events.jsonl`; CLI stderr: `$RUN/codex/stderr.log`; exact command: `$RUN/codex/run.json`. Record the relevant fields in the manifest.

@@ -56,9 +56,9 @@ Success requires this process to exit 0 with a non-empty report in its new direc
 
 Treat Claude's report as candidates, not conclusions. Check every finding against the local code and call sites, all severities:
 
-- **Confirmed:** evidence supports it; present it.
+- **Confirmed:** reproduced and caused by this change; present it. Repro = input or command plus expected vs observed result; when running is impractical, the exact lines plus the input that reaches them; for skill, spec or doc text, two quoted passages that contradict or a stated rule the text breaks.
 - **Refuted:** evidence disproves it; list it under `Dismissed` with the reason.
-- **Kept with caveat:** evidence is incomplete; state the missing check.
+- **Unproven:** no repro, or not caused by this change. Not a finding: no fix, no list, one count line ("N unproven dropped"). A security, auth or data-loss concern without a repro is listed as unproven and put to the user; never fix it unasked.
 
 Order confirmed findings as BLOCKING, SHOULD-FIX, then NITPICK. Include `path:line`, impact, and fix. End with checked-and-fine items, dismissed findings, and a concrete merge recommendation. Attribute the run from its metadata: `Claude (<observed model/effort, or requested settings with resolution unverified>) reviewed <scope at source identity>; N of M findings survived verification.` Include missing coverage and the evidence path.
 
