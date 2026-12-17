@@ -1,6 +1,18 @@
 # Run evidence
 
-Mandatory read from Step 4 of [../SKILL.md](../SKILL.md) before collecting evidence. The runner reads the session rollouts itself and writes `$RUN/codex/result.json`; Use the reviewer rollout and paired call results to verify what the counters suggest. The rules for reading the output (skill not loaded, findings source, spawn calls, scope identity, failures and the retry) stay in SKILL.md Step 4.
+Mandatory read from Step 4 of [../SKILL.md](../SKILL.md) before collecting evidence. The runner reads the session rollouts itself and writes `$RUN/codex/result.json`; Use the reviewer rollout and paired call results to verify what the counters suggest. Failures and the retry: [failed-run.md](failed-run.md).
+
+## Record and read
+
+Record in the manifest: `exitCode`, `durationSec`, `threadId`, report hash, `observed` {model, effort, sandbox}, and the `evidence` counts.
+
+- **Model resolution**: `observed` comes from the rollout's `turn_context`. When it is null (no rollout found), label the model as requested but unverified; never infer a resolved model from the entrypoint title. The runner itself fails a run on `model_mismatch` or `sandbox_mismatch`.
+- **Skill not loaded** (external-review path, `evidence.expectedReads` is 0): attribute the run as a plain custom-prompt review, never as external-review. Use `expectedReadSamples` to find matching calls. Attribute the skill only if the results returned its contents. Review mode forces its own output schema, so external-review's `Scope:`, `Unavailable checks`, and `Verdict:` lines never reach `last.md`. They are not a load signal on this path, and their absence is not a failure.
+- **Findings**: `$RUN/codex/review-output.json` (`ExitedReviewMode.review_output`: `findings`, `overall_correctness`, `overall_explanation`, `overall_confidence_score`). `last.md` can hold only `overall_explanation`. In review mode, no `ExitedReviewMode` means the review did not finish (`reason: review_not_finished`); a plain `codex exec` browser run never has one, so take its evidence as [live-browser.md](live-browser.md) describes (mandatory re-read at this step).
+- **Nonzero `evidence.spawnCalls`** contradicts the leaf rules: disclose it.
+- In review mode, `evidence.rollout` null or `evidence.reviewSiblings` other than 1 leaves skill load, spawn count, and scope identity unverified; say so, never report them as zero.
+
+Use `evidence.diffReads` as a hint. Read the reviewer rollout directly if the count misses the command. Pair calls with results by `call_id`. Check the corresponding results for successful access to the full recorded patch, in one read or in parts. A failed call, stats, or a partial read alone leaves scope unverified. For uncommitted work, confirm the untracked file listing and reads and match the manifest's paths and hashes. Verified source identity supports attribution. It does not prove line-by-line coverage.
 
 ## result.json fields
 

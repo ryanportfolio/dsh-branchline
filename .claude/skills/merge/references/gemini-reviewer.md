@@ -2,6 +2,8 @@
 
 Extra self-reviewer from another vendor → catches blind spots the Opus reviewers share. Optional: a machine without it skips quietly. It never errors, never asks, never blocks a merge.
 
+5th reviewer, other vendor, whole diff, read-only, optional. Launch it in the same message as the 4 `Agent` calls. Gate fails → one `Gemini: skipped (...)` report line, no error, no question; run fails → `Gemini: failed (...)`. Never blocks. Wait for all 4, plus Gemini's background exit when it launched.
+
 Model slug lives only here: `gemini-4-neon-high`. Newer Gemini ships → change this one slug.
 
 ## Gate

@@ -14,7 +14,12 @@ Run every command below from the repository root, with `$RUNNER` resolved in the
 ```bash
 for RUNNER in .claude/scripts/codex-run/codex-run.mjs "<this skill's folder>/../../scripts/codex-run/codex-run.mjs" "$HOME/.claude/scripts/codex-run/codex-run.mjs" ""; do [ -f "$RUNNER" ] && break; done
 test -n "$RUNNER" || echo "codex-run runner not found: stop and tell the user"
+command -v cygpath >/dev/null && RUNNER=$(cygpath -m "$RUNNER")
 ```
+
+The `cygpath` line turns a Git Bash `/c/...` path into `C:/...` for node; without it, `MSYS_NO_PATHCONV=1` in the environment makes node look for `C:\c\Users\...` and fail.
+
+Runtime with its own image tool (a Codex session's `image_gen`, Harness-Core's `image`) and no style refs, fixed save path or `result.json` checks needed → use that tool. This runner is for ref-matched art and controlled runs.
 
 ## Preflight
 
@@ -86,7 +91,7 @@ On non-Windows hosts use whatever is available (`sips` on macOS, ImageMagick/`ff
 
 ## Verify
 
-1. Read the final PNG with the Read tool and judge it at actual output size against the style refs / stated requirements (the user is still the final visual check; never claim visual verification beyond this).
+1. Look at the final PNG with the runtime's image viewer (Claude Code: the Read tool; Codex: `view_image`) and judge it at actual output size against the style refs / stated requirements (the user is still the final visual check; never claim visual verification beyond this). No image viewer → say the image was not looked at, report only the size, dimension and alpha checks, and never describe what it shows.
 2. Check dimensions/alpha mechanically (e.g. `node -e` PNG header read: bytes 16-23 hold width/height big-endian; color type byte 25 = 6 → RGBA). If the project pins assets with a test, run it.
 3. Delete the scratch raw and the run dir once the final asset is committed.
 

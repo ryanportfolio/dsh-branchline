@@ -12,8 +12,10 @@ impl from independent evidence. Discussing/editing this skill ≠ activating it.
 `long-horizon` contract, one change: `Workflow` tool exposed → every round of a batch runs
 inside one script: baseline, candidate executors, blind pick, graft, audit. Ctx boundary
 enforced by construction, verdicts forced into enums, every agent's exact input/output
-journaled. Claude Code only; Codex sessions use `long-horizon`. Tool absent in Claude session
-→ same steps as fresh `Agent` calls, contract unchanged.
+journaled. Built for Claude Code; Codex sessions use `long-horizon`. `Workflow` tool absent
+(any runtime) → Agent engine: same steps as fresh calls of the runtime's fresh-agent tool
+(Claude `Agent`, Codex `spawn_agent`, Harness-Core `helper`), contract unchanged; record
+`Engine: agent` in state file.
 
 Parallelism lives at three levels, all chosen at Plan and recorded in the state file:
 
@@ -169,6 +171,13 @@ audited round before merge, never patched by Manager directly. Other pre-merge r
 requires still run. One PR per phase requested → phase ends after last audited round: commit,
 open PR, run these reviews, record `Waiting: merge of <PR>` in state file. Next phase plans
 first batch in fresh workspace from merged default branch; base taken there.
+
+Review route picked when first needed, not at task start; then follow its SKILL.md in full,
+every gate included. Main model not Claude → `codex-review`/`codex-fullreview` share its
+vendor: review by a Claude reviewer instead (`opus-review`, or a read-only Claude agent such
+as Harness-Core `helper` on an Opus model) and say which. Helper route only after the
+`claude-review` fail-closed subscription preflight passes (`claude auth status`: claude.ai,
+firstParty, max; no `ANTHROPIC_*` routing variables); fails → no Claude review, say so.
 
 After compaction/restart or resuming a run: follow [recovery.md](references/recovery.md) before touching a round.
 

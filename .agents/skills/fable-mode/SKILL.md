@@ -39,6 +39,7 @@ Classify claim before collecting evidence:
 - Change or cause claim ahead → measure before first edit. Missed → check out pre-change commit or rebuild old failing repro.
 - Verify at claim's layer: command success, generated content, visible behavior, performance, live integration need different evidence. Passing low-level check does not establish behavior above it. Visual observation counts without textual output.
 - Rendered evidence → first confirm page serves current build.
+- Fix done → run project's checks that cover the change once in real tree (full suite only when user or repo rules ask). Scratch copy may hold before/after pair, not final pass.
 - Reopen outputs, inspect relevant edge cases, check original acceptance criteria.
 - Consequential claim → keep exact commands, exit codes, artifact paths, or screenshots.
 - Checks fit the change. Check you wrote or never saw fail → run once on the failure it guards against (missing or empty output; planted bad case for a check that looks for something absent), watch it fail. No tests that merely restate implementation.

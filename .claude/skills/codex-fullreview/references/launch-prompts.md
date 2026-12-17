@@ -2,6 +2,20 @@
 
 Mandatory read from `../SKILL.md` Step 3 before launch. Launch only through the trusted runner `$RUNNER` (SKILL.md Step 1; docs: `.claude/scripts/codex-run/README.md`) from the repository root; never a hand-built `codex exec` line, never the prompt as a CLI argument.
 
+## Launch rules (Step 3)
+
+- Run from the repository root (or pass `--cd`). Create a new run directory atomically (`mktemp -d`); never reuse one from an earlier invocation. The runner's `--out` is a new subdirectory `$RUN/codex`; the runner refuses a non-empty one.
+- Use plain exec mode (no `--review`) with `--sandbox read-only` passed explicitly: review mode exposes no agent-spawning tools, while plain exec exposes `spawn_agent`, `wait_agent`, and the other collaboration tools.
+- Write the prompt to `$RUN/prompt.md` and pass it with `--prompt-file`; never pass the prompt as a CLI argument. The prompt names the exact Manager skill path chosen in Step 1, states the exact scope, and fixes the sub-reviewer settings. Name the file: on codex-cli 0.156.0 a `$skill` mention in an exec prompt is not injected, so only a file read loads the skill.
+- A prompt file written by an unquoted heredoc expands `$BASE` and the other variables at write time; check that `prompt.md` holds real SHAs and no stray `$`. Do not pass `--ephemeral`: Step 4 reads the persisted session file (the runner persists it by default). The runner already disables user hooks, plugins/apps and user MCP servers per run; do not add `--keep-hooks`, `--keep-plugins` or `--keep-mcp`, and add no `--config` override (the reference command has none).
+- The prompt forbids the skill's CLI fallback on purpose. Nested `codex exec` processes bill separately, leave no parent link in the session files, and usually fail inside the read-only sandbox. A run without agent tools should report that gap, not hide it.
+- For a requested focus, append it to the prompt. Runtime is longer than `codex-review` and not predictable from file count.
+- Background launch: Claude Code: Bash `run_in_background: true`; another runtime: any background or detached launch its shell supports. Runner stdout redirected to `$RUN/runner.log`, never through `head` or `tail`; poll `$RUN/codex/status.json` (`running`, `elapsedSec`, `events`, `last`, written every 30 s) and wait for exit. On PowerShell, create a GUID-named run directory and keep every path inside it. Monitoring and stalls: [failed-run.md](failed-run.md).
+- Before launch, write run metadata `$RUN/manifest.json`: run ID, absolute workspace, requested scope, resolved base/head SHAs, CLI version, route, Manager skill path and source revision, runner command, requested role/model/effort, and start time. The runner also writes `$RUN/codex/run.json` (exact codex argv, requested model/effort/sandbox, disabled MCP names). For uncommitted work, add staged/unstaged diff identities and relevant untracked path/content hashes; a HEAD SHA alone does not identify that content. For a branch or commit scope the working tree is out of scope: record the dirty path count from `git status --porcelain --untracked-files=all` and note those paths as excluded, without hashing them. Exclude task-owned report artifacts from the requested review. Use an isolated snapshot if concurrent writers cannot stop.
+- Fetch updates only the remote-tracking ref, so a local branch name can silently compare against a stale base.
+
+## Example
+
 For example, a branch diff in a POSIX shell:
 ```bash
 mkdir -p .tmp
