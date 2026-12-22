@@ -25,7 +25,7 @@ node .claude/scripts/jeeves/jeeves-run.mjs --dir "<checkout>" --preflight
 node .claude/scripts/jeeves/jeeves-run.mjs --dir "<checkout>" --run "<temp folder>"
 ```
 
-- Tell user the seven models, efforts and scope before launch. Claude uses Fable 5.2 high and Opus 5.5 medium through native Max. Codex uses `sol`, `sol-prev` and `astra` from `.claude/scripts/codex-run/models.json`. Gemini uses Neon high and xhigh. No plan-mode launcher.
+- Tell user the seven models, efforts and scope before launch. Claude uses Fable 5.2 high and Opus 5.6 medium through native Max. Codex uses `sol`, `sol-prev` and `astra` from `.claude/scripts/codex-run/models.json`. Gemini uses Neon high and xhigh. No plan-mode launcher.
 - Snapshot HEAD, staged and unstaged diff, and untracked input hashes before and after. Hash scoped files outside Git too. Investigate changes without resetting anything.
 - Start the runner in one background Bash call and collect its completion notification. All seats start together. Codex has a 60-minute cap. Read finished answers while others run. For a stalled Claude or Neon seat, report its logged PID and ask whether to stop just that process. Keep completed answers. Exit 1 can mean a partial result. Check `seats.json` and redacted per-seat errors.
 - Claude has file-read tools only. Codex uses its read-only sandbox. Antigravity allows file reads and denies commands, writes, network and MCP through session settings. The brief limits review scope. No claims of enforced path confinement.

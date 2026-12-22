@@ -1,6 +1,6 @@
 ---
 name: merge
-description: "Merge PRs: 4 fresh-context Opus self-reviewers + optional Gemini reviewer + fixes, then Codex loop: /codex-fullreview, fix, /codex-review reruns (3 max) until clean, then CI + squash-merge. Only when user types /merge; then every session PR goes through it + merges."
+description: "Merge PRs: 4 fresh-context Opus self-reviewers + Neon (Gemini) reviewer + fixes, then Codex loop: /codex-fullreview, fix, /codex-review reruns (3 max) until clean, then CI + squash-merge. Only when user types /merge; then every session PR goes through it + merges."
 disable-model-invocation: true
 ---
 
@@ -27,7 +27,7 @@ Mode OFF when: user says so ("stop merging", "stop merge mode", "don't merge thi
 Per PR, mode authorizes:
 
 - commit finished work, push, open/reuse PR;
-- 4 self-review subagents before Codex round 1, plus again before a rerun when the large-fix rule applies, billed to user's Claude usage; plus 1 Gemini reviewer alongside them when the machine has it, billed to user's Antigravity account (backup account on quota hit);
+- 4 self-review subagents before Codex round 1, plus again before a rerun when the large-fix rule applies, billed to user's Claude usage; plus 1 Neon (Gemini) reviewer alongside them, relaunched once if it fails, billed to user's Antigravity account (backup account on quota hit);
 - 1× `/codex-fullreview` + ≤3 `/codex-review` reruns, each billed to user's Codex sub;
 - in-scope fixes for confirmed findings, committed + pushed to PR branch;
 - squash-merge once review loop + CI both pass at same head.
@@ -38,7 +38,7 @@ Review skills' "review ≠ fix authority" rule lifted for in-scope fixes only. S
 
 - `codex-review` + `codex-fullreview` skills, in repo `.claude/skills/` or `~/.claude/skills/`. Either missing → stop, say so.
 - Codex reachable: `codex login status` = ChatGPT login, or `$CODEX_HOME/config.toml` (default `~/.codex`) `model_provider` = gateway. Neither → stop before merge, report. Never substitute self-review + call gate passed.
-- `Agent` tool with `general-purpose` type missing → say so, skip the 4 reviewers (Gemini gate still runs); Codex loop still runs in full.
+- `Agent` tool with `general-purpose` type missing → say so, skip the 4 reviewers only: the Neon review in `gemini-reviewer.md` still runs and can still block; then the Codex loop runs in full.
 
 ## Step 1: Integrate
 
@@ -54,10 +54,10 @@ Record PR number, target, head SHA.
 
 ## Step 2: Self-review
 
-Extra layer before Codex, never replaces it: Step 3 runs in full whatever self-review found.
+Extra layer before Codex, never replaces it: Step 3 runs in full whatever self-review found. Only exception: a required Neon review that could not run stops the PR before Step 3.
 
 - Read [references/self-review-brief.md](references/self-review-brief.md): areas, briefs, launch (4 `general-purpose` `Agent` calls, 1 message, `model: "opus"`, never `"fork"`).
-- Optional Gemini 5th reviewer, same message → [references/gemini-reviewer.md](references/gemini-reviewer.md). Never blocks.
+- Neon (Gemini) 5th reviewer, same message → [references/gemini-reviewer.md](references/gemini-reviewer.md). Its **Required** rule decides whether a missing Neon review blocks the merge.
 - No edits, commits, or pushes while reviewers run: they read working tree. Wait for all. Failed reviewer → relaunch once; fails again → area uncovered, never clean.
 - Findings → [references/findings.md](references/findings.md).
 
@@ -82,7 +82,7 @@ Each round: `git fetch origin <target>`, scope = full PR diff from `git merge-ba
 
 1. Re-read PR head. ≠ head where loop + CI both passed → back to Step 3; verdict covers only head it saw.
 2. Base drift, every time: `git fetch origin <target>`; `gh pr view <number> --json mergeStateStatus`. `DIRTY` → Step 1.3. Files target changed since branch point (`git diff --name-only <merge-base> origin/<target>`, merge-base = `git merge-base origin/<target> <head>`) overlap PR's files (`git diff --name-only <merge-base> <head>`) → review + CI never saw that combination: `git merge origin/<target>` into branch (never rebase: force-push not authorized), local checks, push → back to Step 3 (`/codex-review` rerun, same budget) + Step 4. No overlap → continue.
-3. Review gate: latest Codex round that counted under Step 3 (`/codex-fullreview` or `/codex-review`, completed, verified scope identity, full PR diff from merge-base) ran at `<verified-head>` and passed per Loop end. Self-review, a failed or incomplete run, or a narrower scope does not count. None → stop, report; never merge.
+3. Review gate: latest Codex round that counted under Step 3 (`/codex-fullreview` or `/codex-review`, completed, verified scope identity, full PR diff from merge-base) ran at `<verified-head>` and passed per Loop end. Self-review, a failed or incomplete run, or a narrower scope does not count. None → stop, report; never merge. Neon review required (`gemini-reviewer.md`) → also needs 1 counted `neon-review` run on this PR, its confirmed 🔴/🟡 fixed or waived. Missing, and the user has not waived the run → PR `blocked`, never merge.
 4. Squash unless user/repo says otherwise: `gh pr merge <number> --squash --match-head-commit <verified-head>`. No head guard available → say so, use guarded API or hold; never merge unreviewed commits.
 5. Confirm PR merged, fetch target, see merge commit. Keep branch unless user asked cleanup. Next change → new task branch from updated target, keep uncommitted work.
 
