@@ -4,7 +4,7 @@ Read this file when `SKILL.md` Step 1 selects the **Default proxy route** (the o
 
 ## Preflight
 
-Run `node "<home>/.codex/skills/opus-review/scripts/preflight.mjs"`. Require `ok: true` and `priority_ready: true` with CLI `version`, exact Opus model availability, active verified Max subscriptions, `extra_usage` explicitly disabled, at least one account with weekly quota remaining, and no inherited provider/model/effort overrides. Never print account identifiers, emails, or tokens from `preflight.mjs` or `evidence.json`. If `preflight.mjs` returns `ok: false` (proxy stopped/uninstalled, pool exhausted, `extra_usage` enabled/unknown, or override present) or `priority_ready: false` (launching would invoke the proxy priority-refresh script and mutate shared proxy config), stop and report; never fall back to direct native login unless the user explicitly asks.
+Run `node "<home>/.codex/skills/opus-review/scripts/preflight.mjs"` in the `SKILL.md` Step 1 child environment, and launch in it too. Require `ok: true` and `priority_ready: true` with CLI `version`, exact Opus model availability, active verified Max subscriptions, `extra_usage` explicitly disabled, at least one account with weekly quota remaining, and no provider/model/effort override left in that environment. Never print account identifiers, emails, or tokens from `preflight.mjs` or `evidence.json`. If `preflight.mjs` returns `ok: false` (proxy stopped/uninstalled, pool exhausted, `extra_usage` enabled/unknown, or override present) or `priority_ready: false` (launching would invoke the proxy priority-refresh script and mutate shared proxy config), stop and report; never fall back to direct native login unless the user explicitly asks.
 
 ## Model
 

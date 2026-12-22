@@ -1,8 +1,15 @@
-# Gemini reviewer (Step 2, optional)
+# Neon (Gemini) reviewer (Step 2)
 
-Extra self-reviewer from another vendor → catches blind spots the Opus reviewers share. Optional: a machine without it skips quietly. It never errors, never asks, never blocks a merge.
+5th reviewer, other vendor → catches blind spots the Opus reviewers share. Whole diff, read-only. Launch it in the same message as the 4 `Agent` calls. Wait for all 4, plus its background exit when it launched.
 
-5th reviewer, other vendor, whole diff, read-only, optional. Launch it in the same message as the 4 `Agent` calls. Gate fails → one `Gemini: skipped (...)` report line, no error, no question; run fails → `Gemini: failed (...)`. Never blocks. Wait for all 4, plus Gemini's background exit when it launched.
+**Required** when the user's or repo's rules ask for a Neon review before merge, or the `neon-review` skill is installed (repo `.claude/skills/` or `~/.claude/skills/`):
+
+- Run `neon-review` on the full PR diff, following its `SKILL.md` in full. Skip every section below. Merge mode is the user's OK for this run and one retry.
+- It counts only when that skill's success check passes (`verdict: "PASS"` in `evidence.json`, which covers reading the scope packet).
+- Both tries fail, or the skill is missing → PR `blocked` now, before Step 3 spends Codex runs: report the reason, never merge, and never substitute another reviewer. Only the user can waive the run.
+- One counted run per PR is enough; Codex reruns cover later fixes. A repeated Step 2 after a large fix skips it.
+
+**Not required** → optional Gemini reviewer, sections below. Failed gate or run = one report line, no question, never blocks.
 
 Model slug lives only here: `gemini-4-neon-high`. Newer Gemini ships → change this one slug.
 
@@ -15,7 +22,7 @@ test -f ~/.claude/scripts/agy-run/agy-run.mjs
 "$LOCALAPPDATA/agy/bin/agy.exe" models 2>/dev/null | grep -q '^gemini-4-neon-high'
 ```
 
-`agy models` is free, no usage. Either fails → no Gemini reviewer: report line `Gemini: skipped (<runner missing | agy missing or signed out | slug not listed>)`, continue with the other reviewers. No install hints, no follow-up question.
+`agy models` is free, no usage. Either fails → report line `Gemini: skipped (<runner missing | agy missing or signed out | slug not listed>)`, continue with the other reviewers.
 
 ## Brief
 
@@ -37,5 +44,5 @@ cd "<repo>" && node ~/.claude/scripts/agy-run/agy-run.mjs --out "<run>/gemini.md
 ## Result
 
 - Wait for its background exit before triage.
-- Failed run (non-zero exit, empty `gemini.md`, line 1 not a Gemini id, timeout, untrusted-folder refusal) → no relaunch: report line `Gemini: failed (<reason from gemini.log>)`, continue. Never counts as clean, never blocks.
+- Failed run (non-zero exit, empty `gemini.md`, line 1 not a Gemini id, timeout, untrusted-folder refusal) → no relaunch: report line `Gemini: failed (<reason from gemini.log>)`, continue. Never counts as clean.
 - Findings → normal triage: session reproduces each one itself before fixing.

@@ -44,7 +44,7 @@ Preflight, no inference:
 
 - `node "$RUNNER" --preflight` → JSON {cli, login, chatgptLogin, gatewayProvider, ready, roles}. `ready` false (exit 1) → stop before inference and ask the user to log in.
 - `cli` not 0.171.0 → flag check in `references/codex-judge.md` before launch.
-- Opus seat: run the fail-closed preflight from `$claude-review` section 1 (subscription route proven, no API or provider variables), and also require `ANTHROPIC_DEFAULT_OPUS_MODEL` to be absent from the child environment (check presence only, never print the value). Stop the Opus seat if any check fails. Never accept or enable paid credits for the user.
+- Opus seat: run the fail-closed preflight from `$claude-review` section 1 (subscription route proven), and run every Opus judge call in the same child environment it defines (inherited provider and model variables removed). Stop the Opus seat if any check fails. Never accept or enable paid credits for the user.
 - Do not probe models by spending usage.
 
 **Judge folder.** Per seat per call, make a new empty folder outside the repository (`JUDGE=$(mktemp -d "${TMPDIR:-/tmp}/judge-XXXXXXXX")`; on Windows a GUID-named folder under `%TEMP%`). Copy in the filled brief and that seat's captures renamed `<letter>-<view>.png` under that seat's shuffle. Judges see only this folder: no repo, no project name, no slug in any path. Results go to `$RUN` = `.tmp/climb-loop/<slug>/round-<n>/<seat>/` (extra calls `$RUN/call-<k>/`): the Codex runner writes there directly through `--out`; Opus results move there after the call. User-level instructions still load in each child. Codex children still load the user's `config.toml` (runner adds per-run `-c` overrides only, never edits it); runner turns off user hooks, plugins/apps and user MCP servers per run. Record all of these as blinding limits.
@@ -53,7 +53,7 @@ Commands below are POSIX. PowerShell does not support `<` input redirection: on 
 
 Codex judge call: read `references/codex-judge.md` before the first one (runner command, path rules, `--out` layout, polling, result files, `model_rejected` handling). It persists the run (no `--ephemeral`) so the runner verifies model, effort and sandbox from the rollout; never pass `--keep-hooks`, `--keep-plugins` or `--keep-mcp` to a judge.
 
-Opus judge call. Runs from the judge folder: `--restricted` confines file tools to working directories, so the captures must sit there. Brief lists images as paths inside `$JUDGE`:
+Opus judge call, in the preflight's child environment. Runs from the judge folder: `--restricted` confines file tools to working directories, so the captures must sit there. Brief lists images as paths inside `$JUDGE`:
 
 ```bash
 cd "$JUDGE" && claude -p --model opus --effort high \

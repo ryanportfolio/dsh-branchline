@@ -10,11 +10,11 @@ Run one fresh Claude CLI reviewer, then verify its findings in the current sessi
 
 ## 1. Fail-closed preflight
 
-Run `claude --version` and `claude auth status`. Require:
+Run `claude --version`, `claude auth status` and the review itself in the child environment described below. Require:
 
 - The installed CLI supports the model alias and every flag used below, as checked through current local help. Known floor: 2.1.257 or later; a version number alone does not prove compatibility.
 - `loggedIn: true`, `authMethod: claude.ai`, `apiProvider: firstParty`, and `subscriptionType: max`.
-- No `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`, `ANTHROPIC_BASE_URL`, `ANTHROPIC_PROFILE`, `ANTHROPIC_DEFAULT_FABLE_MODEL`, `CLAUDE_CODE_USE_BEDROCK`, `CLAUDE_CODE_USE_VERTEX`, `CLAUDE_CODE_USE_FOUNDRY`, or `CLAUDE_CODE_USE_ANTHROPIC_AWS` in the child process environment. Check presence only; never print values.
+- Child environment = this session's minus every variable (any letter case) starting with `ANTHROPIC_` or `CLAUDE`, plus `FALLBACK_FOR_ALL_PRIMARY_MODELS` (`env -u NAME ...`). Keep only `CLAUDE_CONFIG_DIR` and `CLAUDE_CODE_GIT_BASH_PATH`. Never print values.
 
 Stop if subscription routing cannot be proven. Do not use `--bare`: it ignores Claude.ai login credentials. Do not make a model probe, because a probe consumes usage.
 
@@ -70,7 +70,7 @@ Use `claude ultrareview` only when the user explicitly requests `ultra` and sepa
 
 | Mistake | Required response |
 |---|---|
-| API/provider variable present | Stop before inference |
+| API/provider variable set in this session | Remove it from the child environment and continue; if auth status then fails, stop before inference |
 | Old CLI or rejected `fable` model alias | Stop; do not probe or substitute |
 | Failed or stalled run | Report once; ask before retrying |
 | Claude finding sounds plausible | Verify it locally before surfacing |

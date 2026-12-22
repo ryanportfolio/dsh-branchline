@@ -3,7 +3,7 @@
 | Mistake | Required response |
 |---|---|
 | `--permission-mode plan`, `dontAsk`, or `--restricted` combined with `bypassPermissions` | Use `--permission-mode bypassPermissions --safe-mode --setting-sources=` with `--tools "Read,Glob,Grep,Agent"` and a prepared patch file; `plan` blocks `general-purpose` sub-reviewers, the owner requires `bypassPermissions` rather than `dontAsk`, `--restricted` refuses `bypassPermissions`, and if policy/root rejects `bypassPermissions`, stop and report without falling back |
-| API or provider variable present | Stop before inference |
+| API or provider variable set in this session | Remove it from the child environment and continue; if auth status then fails, stop before inference |
 | `--no-session-persistence` or `--bare` | Evidence or subscription auth is lost; do not use them |
 | Invoking impartial-review as a skill | Skills are disabled on purpose; the Manager reads the file |
 | Counting Agent calls in the Manager transcript as reviewers | Count sub-reviewer transcripts with `spawnDepth` 1 |
