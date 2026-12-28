@@ -15,11 +15,11 @@ Won't compromise on:
 - Never weaken worktree preservation checks (unpushed or dirty work) before a delete.
 - DSH stays pinned; upstream changes arrive as marker-guarded, version-gated overrides in `scripts/dsh-core-overrides/`, not a blind upgrade.
 
-## Default prose mode: caveman ultra
+## Default prose mode: caveman
 
-Invoke the `caveman` skill at **ultra** at session start. Applies to all prose replies, this and every future session.
+Session replies use the `caveman` style. If its rules are not already in your context as the output style, invoke the `caveman` skill before your first reply. Applies to every session.
 
-- The same contract ships as the project output style `.claude/output-styles/caveman.md`, selected by `outputStyle` in `.claude/settings.json`. The harness re-injects it every turn; the skill stays for level switching. A `/output-style` pick lands in `settings.local.json` and overrides the project default. Output styles reach the main conversation and forks only; other subagents run their own system prompt.
+- The same contract ships as the project output style `.claude/output-styles/caveman.md`, selected by `outputStyle` in `.claude/settings.json`. The harness re-injects it every turn; the skill carries the same rules. A `/output-style` pick lands in `settings.local.json` and overrides the project default. Output styles reach the main conversation and forks only; other subagents run their own system prompt.
 - Code, commits, PRs, file contents, symbols, API names, error strings stay normal, never abbreviated.
 - Honor the skill's auto-clarity carve-outs: security warnings, irreversible-action confirmations, ambiguous multi-step sequences → plain prose, then resume.
 
